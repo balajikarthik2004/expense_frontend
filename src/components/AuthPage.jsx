@@ -1,19 +1,40 @@
 import { useState } from 'react';
 import { api } from '../services/api';
-import { Mail, Lock, User, LogIn, ArrowRight } from 'lucide-react';
+import { Mail, Lock, User, ArrowRight, Eye, EyeOff } from 'lucide-react';
 
 export default function AuthPage({ onLoginComplete }) {
   const [isLogin, setIsLogin] = useState(true);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     setLoading(true);
+
+    if (!isLogin) {
+      if (password.length < 6) {
+        setError('Password must be at least 6 characters.');
+        setLoading(false);
+        return;
+      }
+      if (!/^(?=.*[A-Za-z])(?=.*\d).+$/.test(password)) {
+        setError('Password must include at least one letter and one number.');
+        setLoading(false);
+        return;
+      }
+      if (password !== confirmPassword) {
+        setError('Password and confirm password do not match.');
+        setLoading(false);
+        return;
+      }
+    }
 
     try {
       let data;
@@ -90,15 +111,53 @@ export default function AuthPage({ onLoginComplete }) {
             <div className="relative">
               <Lock size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#bca88a]" />
               <input
-                type="password"
+                type={showPassword ? 'text' : 'password'}
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full pl-10 pr-4 py-3 rounded-2xl bg-[#f0e8d8] border-1.5 border-transparent focus:border-[#c4522a] outline-none transition-all text-sm"
+                className="w-full pl-10 pr-12 py-3 rounded-2xl bg-[#f0e8d8] border-1.5 border-transparent focus:border-[#c4522a] outline-none transition-all text-sm"
                 required
               />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#bca88a] hover:text-[#86693e] transition-colors"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+              >
+                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
             </div>
+            {!isLogin && (
+              <p className="text-[0.7rem] text-[#bca88a] ml-1">
+                Use at least 6 characters with a letter and a number.
+              </p>
+            )}
           </div>
+
+          {!isLogin && (
+            <div className="space-y-1">
+              <label className="text-xs font-semibold text-[#86693e] ml-1">Confirm Password</label>
+              <div className="relative">
+                <Lock size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#bca88a]" />
+                <input
+                  type={showConfirmPassword ? 'text' : 'password'}
+                  placeholder="••••••••"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  className="w-full pl-10 pr-12 py-3 rounded-2xl bg-[#f0e8d8] border-1.5 border-transparent focus:border-[#c4522a] outline-none transition-all text-sm"
+                  required={!isLogin}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword((prev) => !prev)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#bca88a] hover:text-[#86693e] transition-colors"
+                  aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                >
+                  {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
+            </div>
+          )}
 
           <button
             type="submit"
