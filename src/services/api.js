@@ -16,6 +16,28 @@ const handleResponse = async (response) => {
   return data;
 };
 
+const PAGE_LIMIT = 500; // backend hard-caps ?limit at 500
+
+// Walks every page of a paginated endpoint and returns the combined rows.
+const fetchAllPages = async (path, params = {}) => {
+  const rows = [];
+  let page = 1;
+  let pages = 1;
+
+  do {
+    const query = new URLSearchParams({ ...params, page, limit: PAGE_LIMIT }).toString();
+    const res = await fetch(`${BASE_URL}${path}?${query}`, {
+      headers: getHeaders(),
+    }).then(handleResponse);
+
+    rows.push(...(res.data || []));
+    pages = res.pagination?.pages || 1;
+    page += 1;
+  } while (page <= pages);
+
+  return rows;
+};
+
 export const api = {
   // Auth
   login: (credentials) => fetch(`${BASE_URL}/auth/login`, {
@@ -35,12 +57,10 @@ export const api = {
   }).then(handleResponse),
 
   // Expenses
-  getExpenses: (params = {}) => {
-    const query = new URLSearchParams(params).toString();
-    return fetch(`${BASE_URL}/expenses?${query}`, {
-      headers: getHeaders(),
-    }).then(handleResponse);
-  },
+  getExpenses: async (params = {}) => ({
+    success: true,
+    data: await fetchAllPages('/expenses', params),
+  }),
 
   addExpense: (expense) => fetch(`${BASE_URL}/expenses`, {
     method: 'POST',
@@ -60,12 +80,10 @@ export const api = {
   }).then(handleResponse),
 
   // Income
-  getIncome: (params = {}) => {
-    const query = new URLSearchParams(params).toString();
-    return fetch(`${BASE_URL}/income?${query}`, {
-      headers: getHeaders(),
-    }).then(handleResponse);
-  },
+  getIncome: async (params = {}) => ({
+    success: true,
+    data: await fetchAllPages('/income', params),
+  }),
 
   addIncome: (income) => fetch(`${BASE_URL}/income`, {
     method: 'POST',
